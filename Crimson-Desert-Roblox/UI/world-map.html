@@ -1,0 +1,311 @@
+<title>Marches Map</title>
+<style>
+  :root {
+    --ground:#100c07; --iron:#1d1712; --iron-2:#251d16; --iron-edge:#3a2e22;
+    --vellum:#e7d9be; --vellum-dim:#c3b291; --ink:#93826a; --ink-ghost:#6a5c48;
+    --crimson:#b12f2c; --crimson-hi:#d94a3f; --ember:#d99a3c; --ember-hi:#f0c368;
+    --focus:#4f7d8c; --good:#6f8f4e;
+    --font-display:"Cinzel","Trajan Pro","Optima","Palatino Linotype",Palatino,Georgia,serif;
+    --font-serif:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;
+    --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    margin:0; background:var(--ground); color:var(--vellum); font-family:var(--font-ui);
+    overflow:hidden; -webkit-font-smoothing:antialiased;
+  }
+  #app { display:grid; grid-template-columns:1fr 300px; height:100vh; }
+  @media (max-width:720px){ #app { grid-template-columns:1fr; } #panel{ display:none; } }
+
+  /* ---------- map stage ---------- */
+  #stage {
+    position:relative; overflow:hidden; cursor:grab;
+    background:
+      radial-gradient(120% 90% at 50% -10%, #241a10 0%, transparent 55%),
+      radial-gradient(90% 70% at 90% 110%, #2a120f 0%, transparent 50%),
+      var(--ground);
+    touch-action:none;
+  }
+  #stage.grabbing { cursor:grabbing; }
+  #viewport { position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform; }
+
+  .map-title {
+    position:absolute; top:16px; left:50%; transform:translateX(-50%);
+    font-family:var(--font-display); letter-spacing:.3em; text-transform:uppercase;
+    font-size:13px; color:var(--ink); z-index:5; pointer-events:none; text-shadow:0 1px 2px #000;
+  }
+  .region-label {
+    font-family:var(--font-display); letter-spacing:.14em; text-transform:uppercase;
+    fill:rgba(231,217,190,.62); font-size:15px;
+  }
+  .river { fill:none; stroke:#3a4a52; stroke-width:5; opacity:.5; stroke-linecap:round; }
+
+  .region { cursor:pointer; transition:fill .15s, stroke .15s; }
+  .region:hover { stroke:var(--ember); }
+  .region.sel { stroke:var(--ember-hi); }
+
+  .marker { cursor:pointer; }
+  .marker .ring { transition:r .15s; }
+  .marker:hover .ring { r:16; }
+  .m-quest .pin { fill:var(--ember); } .m-quest .ring { stroke:var(--ember); }
+  .m-camp  .pin { fill:var(--focus); } .m-camp  .ring { stroke:var(--focus); }
+  .m-boss  .pin { fill:var(--crimson-hi); } .m-boss .ring { stroke:var(--crimson); }
+  .m-find  .pin { fill:var(--good); } .m-find .ring { stroke:var(--good); }
+  .ring { fill:none; stroke-width:2; opacity:.9; }
+  .m-label { fill:var(--vellum-dim); font-size:11px; font-family:var(--font-ui); paint-order:stroke;
+    stroke:#000; stroke-width:3px; stroke-linejoin:round; }
+
+  .fog { pointer-events:none; }
+
+  /* ---------- controls ---------- */
+  .controls { position:absolute; left:14px; bottom:14px; display:flex; flex-direction:column; gap:8px; z-index:6; }
+  .ctl {
+    width:40px; height:40px; display:grid; place-items:center; font-size:20px; cursor:pointer;
+    background:linear-gradient(180deg,var(--iron-2),var(--iron)); color:var(--vellum);
+    border:1px solid var(--iron-edge); border-radius:3px; user-select:none;
+  }
+  .ctl:hover { border-color:var(--ember); color:var(--ember); }
+  .ctl:active { transform:translateY(1px); }
+
+  .legend {
+    position:absolute; right:14px; bottom:14px; z-index:6; display:flex; gap:14px; flex-wrap:wrap;
+    background:rgba(10,8,5,.72); border:1px solid var(--iron-edge); border-radius:3px; padding:8px 12px; font-size:11px;
+  }
+  .legend button { all:unset; cursor:pointer; display:flex; align-items:center; gap:6px; color:var(--vellum-dim); opacity:.95; }
+  .legend button[aria-pressed="false"] { opacity:.35; text-decoration:line-through; }
+  .legend i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  /* ---------- side panel ---------- */
+  #panel { background:linear-gradient(var(--ground),#0d0a06); border-left:1px solid var(--iron-edge);
+    padding:22px 20px; overflow-y:auto; }
+  #panel .crest { width:40px; height:40px; margin-bottom:14px; }
+  #panel h1 { font-family:var(--font-display); font-size:20px; margin:0 0 2px; letter-spacing:.06em; }
+  #panel .sub { font-family:var(--font-serif); font-style:italic; color:var(--ember); font-size:13px; margin-bottom:16px; }
+  #panel .empty { color:var(--ink); font-family:var(--font-serif); font-style:italic; }
+  .tag { display:inline-block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--vellum-dim);
+    background:var(--iron-2); border:1px solid var(--iron-edge); border-radius:100px; padding:3px 10px; margin-bottom:12px; }
+  #panel p.body { font-family:var(--font-serif); color:var(--vellum-dim); font-size:14px; line-height:1.6; border-left:2px solid var(--iron-edge); padding-left:12px; }
+  #panel .stat { display:flex; justify-content:space-between; font-size:13px; border-bottom:1px dotted var(--iron-edge); padding:7px 0; }
+  #panel .stat b { color:var(--ember); font-variant-numeric:tabular-nums; }
+  .hint { margin-top:18px; font-size:12px; color:var(--ink); font-family:var(--font-serif); font-style:italic; }
+</style>
+
+<div id="app">
+  <div id="stage">
+    <div class="map-title">The Marches · Field Chart of the Ashen Company</div>
+    <div id="viewport"></div>
+
+    <div class="controls">
+      <div class="ctl" id="zin" title="Zoom in">+</div>
+      <div class="ctl" id="zout" title="Zoom out">−</div>
+      <div class="ctl" id="reset" title="Reset view">⟳</div>
+      <div class="ctl" id="fogtog" title="Toggle fog of war">🌫</div>
+    </div>
+
+    <div class="legend" id="legend">
+      <button data-k="quest" aria-pressed="true"><i style="background:var(--ember)"></i>Objective</button>
+      <button data-k="camp" aria-pressed="true"><i style="background:var(--focus)"></i>Fast Travel</button>
+      <button data-k="boss" aria-pressed="true"><i style="background:var(--crimson)"></i>Danger</button>
+      <button data-k="find" aria-pressed="true"><i style="background:var(--good)"></i>Discovery</button>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <svg class="crest" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 2 L58 14 V34 C58 50 46 60 32 63 C18 60 6 50 6 34 V14 Z" fill="none" stroke="#d99a3c" stroke-width="1.5"/>
+      <path d="M32 14 L40 40 L32 52 L24 40 Z" fill="#b12f2c"/><circle cx="32" cy="26" r="3.4" fill="#f0c368"/>
+    </svg>
+    <div id="panel-content"><p class="empty">Select a region or marker on the map to read its field notes.</p></div>
+    <div class="hint">Drag to pan · scroll or ⌘/ctrl-scroll to zoom · pinch on touch.</div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const W = 1200, H = 900;               // world coordinate space of the map
+  const vp = document.getElementById("viewport");
+  const stage = document.getElementById("stage");
+
+  // ----- map data -----
+  const regions = [
+    { id:"reach", name:"The Scorched Reach", kind:"Region · arid badlands",
+      note:"Wind-scoured dunes in the northwest. The Ashen Company lost three caravans here this moon. Little water, less mercy.",
+      d:"M60,80 L520,60 L560,360 L300,420 L80,340 Z", fill:"#2c2013" },
+    { id:"basin", name:"Kholish Basin", kind:"Region · frontier heartland",
+      note:"The green belt where the camps cluster. Iron ore in the hills, caravans on the roads, and more eyes watching than you'd like.",
+      d:"M560,360 L520,60 L1120,90 L1140,520 L720,560 Z", fill:"#1f2a16" },
+    { id:"teeth", name:"Vetr's Teeth", kind:"Region · high peaks",
+      note:"Jagged slate ridges in the south. The Grieving Behemoth roosts somewhere in the passes. Cold, loud with wind, and no place to be caught at night.",
+      d:"M80,340 L300,420 L560,360 L720,560 L1140,520 L1150,840 L120,860 Z", fill:"#24201c" },
+  ];
+  const rivers = [
+    "M520,70 C540,220 700,300 760,560",
+    "M300,420 C420,500 560,520 720,560",
+  ];
+  const markers = [
+    { id:"restwater", type:"camp", x:360, y:300, name:"Restwater Camp",
+      tag:"Fast Travel", note:"A walled waterhole and the Company's forward camp. Elder Ysolde keeps the gate — and the contracts.",
+      stats:[["Region","Scorched Reach"],["Services","Rest · Forge · Vendor"]] },
+    { id:"ironhold", type:"camp", x:980, y:380, name:"Ironhold",
+      tag:"Fast Travel", note:"A mining hold turned fortress in the basin. Pays well for ore guards and worse for questions.",
+      stats:[["Region","Kholish Basin"],["Services","Rest · Vendor"]] },
+    { id:"roost", type:"boss", x:470, y:640, name:"Behemoth Roost",
+      tag:"Boss Hunt · Apex", note:"Where the Grieving Behemoth dens. Weak to Fire and Sunder; immune to Bleed. Bring a party, or don't come back.",
+      stats:[["Threat","Apex · A-"],["Level","42"],["Vitae","18,400"]] },
+    { id:"ash", type:"quest", x:300, y:220, name:"Ash Beneath the Dunes",
+      tag:"Main Quest · Act II", note:"Track the Behemoth to its roost before the sandstorm buries the trail. Restwater won't pay until its head is through their gate.",
+      stats:[["Reward","2,400 coin"],["XP","15,000"]] },
+    { id:"signal", type:"find", x:860, y:200, name:"Unknown Signal",
+      tag:"Discovery", note:"A pillar of smoke no caravan lit. Nobody at Ironhold will say what's out there.",
+      stats:[["Region","Kholish Basin"]] },
+    { id:"shrine", type:"find", x:680, y:720, name:"Weathered Shrine",
+      tag:"Discovery", note:"An old sorcery-marked stone in the passes. The carvings are older than the Company — older than the Marches' name.",
+      stats:[["Region","Vetr's Teeth"]] },
+  ];
+  const ICON = { camp:"⛺", boss:"☠", quest:"!", find:"?" };
+  const fogs = [ {x:1080,y:120,r:220}, {x:160,y:820,r:200}, {x:1100,y:800,r:180} ];
+
+  // ----- build svg -----
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS,"svg");
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  // parchment-ish grain via filter
+  svg.innerHTML = `<defs>
+    <filter id="grain"><feTurbulence baseFrequency="0.012" numOctaves="4" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feComposite operator="over" in2="SourceGraphic"/></filter>
+    <radialGradient id="fogg"><stop offset="40%" stop-color="transparent"/><stop offset="78%" stop-color="#080604"/></radialGradient>
+  </defs>`;
+
+  regions.forEach(r=>{
+    const p = document.createElementNS(NS,"path");
+    p.setAttribute("d", r.d); p.setAttribute("fill", r.fill);
+    p.setAttribute("stroke", "#3a2e22"); p.setAttribute("stroke-width","2");
+    p.setAttribute("class","region"); p.dataset.region = r.id;
+    svg.appendChild(p);
+  });
+  // grain overlay on top of regions
+  const grain = document.createElementNS(NS,"rect");
+  grain.setAttribute("width",W); grain.setAttribute("height",H);
+  grain.setAttribute("filter","url(#grain)"); grain.setAttribute("opacity","0.5");
+  grain.setAttribute("pointer-events","none"); svg.appendChild(grain);
+
+  rivers.forEach(d=>{ const p=document.createElementNS(NS,"path"); p.setAttribute("d",d); p.setAttribute("class","river"); svg.appendChild(p); });
+
+  // region labels
+  [["The Scorched Reach",230,170],["Kholish Basin",820,300],["Vetr's Teeth",560,780]].forEach(([t,x,y])=>{
+    const el=document.createElementNS(NS,"text"); el.setAttribute("x",x); el.setAttribute("y",y);
+    el.setAttribute("text-anchor","middle"); el.setAttribute("class","region-label"); el.textContent=t; svg.appendChild(el);
+  });
+
+  const markerEls = {};
+  markers.forEach(m=>{
+    const g = document.createElementNS(NS,"g");
+    g.setAttribute("class","marker m-"+m.type); g.setAttribute("transform",`translate(${m.x},${m.y})`);
+    g.dataset.marker = m.id;
+    g.innerHTML = `<circle class="ring" r="13"></circle>
+      <circle class="pin" r="5"></circle>
+      <text class="m-icon" text-anchor="middle" y="4" style="font-size:12px;fill:#0d0a06;font-weight:700">${ICON[m.type]}</text>
+      <text class="m-label" text-anchor="middle" y="30">${m.name}</text>`;
+    svg.appendChild(g); markerEls[m.id]=g;
+  });
+
+  // fog of war
+  const fogGroup = document.createElementNS(NS,"g"); fogGroup.setAttribute("class","fog");
+  fogs.forEach(f=>{ const c=document.createElementNS(NS,"circle"); c.setAttribute("cx",f.x); c.setAttribute("cy",f.y);
+    c.setAttribute("r",f.r); c.setAttribute("fill","url(#fogg)"); fogGroup.appendChild(c); });
+  svg.appendChild(fogGroup);
+
+  vp.appendChild(svg);
+
+  // ----- pan & zoom -----
+  let scale=1, tx=0, ty=0, minS=0.4, maxS=4;
+  function apply(){ vp.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
+  function fit(){
+    const r = stage.getBoundingClientRect();
+    scale = Math.min(r.width/W, r.height/H) * 0.92;
+    tx = (r.width - W*scale)/2; ty = (r.height - H*scale)/2; apply();
+  }
+  function zoomAt(cx, cy, factor){
+    const ns = Math.max(minS, Math.min(maxS, scale*factor));
+    const k = ns/scale;
+    tx = cx - (cx - tx)*k; ty = cy - (cy - ty)*k; scale = ns; apply();
+  }
+  window.addEventListener("resize", fit);
+
+  stage.addEventListener("wheel", e=>{
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    zoomAt(e.clientX-r.left, e.clientY-r.top, e.deltaY<0 ? 1.12 : 1/1.12);
+  }, {passive:false});
+
+  let drag=null;
+  stage.addEventListener("pointerdown", e=>{
+    drag={x:e.clientX,y:e.clientY,tx,ty,moved:false}; stage.classList.add("grabbing"); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    tx = drag.tx + (e.clientX-drag.x); ty = drag.ty + (e.clientY-drag.y);
+    if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4) drag.moved=true;
+    apply();
+  });
+  stage.addEventListener("pointerup", e=>{ stage.classList.remove("grabbing"); const d=drag; drag=null;
+    if(d && !d.moved) handleClick(e);
+  });
+  // pinch zoom
+  const pts=new Map(); let pinchDist=0;
+  stage.addEventListener("pointerdown", e=>pts.set(e.pointerId,e));
+  stage.addEventListener("pointermove", e=>{
+    if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,e);
+    if(pts.size===2){ drag=null;
+      const [a,b]=[...pts.values()]; const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      if(pinchDist){ const r=stage.getBoundingClientRect(); zoomAt((a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top, d/pinchDist); }
+      pinchDist=d;
+    }
+  });
+  const clearPt=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinchDist=0; };
+  stage.addEventListener("pointerup", clearPt); stage.addEventListener("pointercancel", clearPt);
+
+  // ----- selection / panel -----
+  const panel = document.getElementById("panel-content");
+  let selRegion=null;
+  function selectRegion(id){
+    if(selRegion) selRegion.classList.remove("sel");
+    const el = svg.querySelector(`[data-region="${id}"]`); if(el){ el.classList.add("sel"); selRegion=el; }
+    const r = regions.find(x=>x.id===id);
+    panel.innerHTML = `<span class="tag">${r.kind}</span><h1>${r.name}</h1>
+      <p class="body">${r.note}</p>`;
+  }
+  function selectMarker(id){
+    const m = markers.find(x=>x.id===id);
+    const statRows = m.stats.map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+    panel.innerHTML = `<span class="tag">${m.tag}</span><h1>${m.name}</h1>
+      <p class="body">${m.note}</p><div style="margin-top:14px">${statRows}</div>`;
+  }
+  function handleClick(e){
+    const mk = e.target.closest(".marker"); if(mk){ selectMarker(mk.dataset.marker); return; }
+    const rg = e.target.closest(".region"); if(rg){ selectRegion(rg.dataset.region); return; }
+  }
+
+  // ----- controls -----
+  const center=()=>{ const r=stage.getBoundingClientRect(); return [r.width/2,r.height/2]; };
+  document.getElementById("zin").onclick  = ()=>zoomAt(...center(),1.25);
+  document.getElementById("zout").onclick = ()=>zoomAt(...center(),1/1.25);
+  document.getElementById("reset").onclick= fit;
+  let fogOn=true;
+  document.getElementById("fogtog").onclick = ()=>{ fogOn=!fogOn; fogGroup.style.display=fogOn?"":"none"; };
+
+  // legend filters
+  document.getElementById("legend").addEventListener("click", e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    const on = b.getAttribute("aria-pressed")==="true"; b.setAttribute("aria-pressed", String(!on));
+    markers.filter(m=>m.type===b.dataset.k).forEach(m=> markerEls[m.id].style.display = on?"none":"");
+  });
+
+  fit();
+})();
+</script>
