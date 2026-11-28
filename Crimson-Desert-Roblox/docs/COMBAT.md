@@ -76,7 +76,58 @@ Named colossi (e.g. the **Grieving Behemoth**). Design rules:
 
 ---
 
-## 8. Roblox implementation plan (how we actually build it)
+## 8. Signature technique: Foresight
+The thing that makes Crimson Frontier's combat feel *new*. Activate it and, for a
+moment, you see the enemy's next move before it lands — a ghost of the attack arc,
+a danger-zone on the ground, an afterimage of where they'll be. **Only you see it.**
+Your teammates' screens show nothing until the attack actually happens, so in a
+co-op hunt you genuinely read and react a beat ahead of everyone else.
+
+**Why it's real, not a gimmick.** Combat is server-authoritative, and the server
+picks an enemy's next attack a short moment (~0.3–0.5s) *before* the swing lands.
+Foresight simply surfaces that already-decided future to one player early. It does
+**not** change what happens — it changes what you *know*. No desync, no exploit.
+
+**The one hard limit (and why it shapes the design):** you cannot predict what
+another *human* will do before they decide it — that input doesn't exist yet, not
+even on the server. So Foresight's true precognition works on **enemies and bosses**
+(AI, server-driven). That's exactly the boss-hunt fantasy, so it fits perfectly.
+
+**Modes** (ship Precognition first; the others are optional layers):
+| Mode | What it does | Best for |
+|---|---|---|
+| **Precognition** | Previews the enemy's next attack (arc + danger zone), client-only, with extra lead time | boss hunts, PvE |
+| **Reaction window** | A brief personal "clarity" flash on a perfect dodge — feels like slowed time without slowing the server | skill expression |
+| **Full Foresight** | A timed mode that previews attacks *and* widens your own parry/dodge windows | ultimate-tier technique |
+
+**Resource shape (tune later):** costs **Focus** to activate + drains Focus/sec
+while active; duration ~3s; cooldown ~12s. It's a Technique on the tree — a
+build-defining choice, not a default.
+
+**PvP note:** against other humans, reframe Foresight as *enhanced reads* — earlier,
+clearer telegraphs of animations that are **already playing** — never prediction of
+an unmade decision. Still feels precognitive; stays fair and possible.
+
+**Implementation (the clean, exploit-safe model):**
+1. **Server** already knows each enemy's queued attack (telegraph: move id, arc,
+   timing, origin). When a player has Foresight active, the server sends that
+   telegraph **to that one player only** — `RemoteEvent:FireClient(player, data)`,
+   **never** `FireAllClients`. Other clients never receive the event, so there is
+   literally nothing for them to render.
+2. **That client** draws the preview from the data: a translucent ghost of the arc,
+   a decal/danger-zone on the ground, an afterimage mesh. Pure visuals — no gameplay
+   authority on the client.
+3. The attack still resolves on the server exactly as normal. Foresight gave the
+   player *information earlier*; it did not move the hit.
+4. The lead time (how far ahead you see) is just a number the server adds to when it
+   sends the telegraph — that's the dial for "a fraction of a second before them."
+
+Add it in **Phase 2** (first boss), once telegraphs exist — it has nothing to preview
+until enemies have readable wind-ups.
+
+---
+
+## 9. Roblox implementation plan (how we actually build it)
 **Golden rule: the server is the referee.** The client sends *intent* ("I pressed
 light attack"); the **server** validates stamina, runs the hitbox, applies damage.
 Never let the client report "I hit for X" — that's how Roblox games get exploited.
@@ -110,7 +161,7 @@ WeaponDefs.lua         (data: per-weapon damage, stamina, combo timings)
 Hitbox.lua             (server: raycast/box arc detection)
 ```
 
-## 9. Build order (first)
+## 10. Build order (first)
 1. Stamina bar + light attack + a dummy that takes damage (server-authoritative).
 2. Dodge with i-frames.
 3. Heavy attack + poise/stagger + riposte.
