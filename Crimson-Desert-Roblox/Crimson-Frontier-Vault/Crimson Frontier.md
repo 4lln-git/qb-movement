@@ -1,45 +1,35 @@
 # ⚔️ Crimson Frontier
 
-> **START HERE.** This is the design vault for **Crimson Frontier** — a dark-fantasy
-> action-RPG for **Roblox** (PC + mobile). It's a mix of **Crimson Desert** (grounded,
-> physical, gritty open world) and **Shangri-La Frontier** (skill-expressive action-RPG
-> boss *hunts*). You play a sellsword of the Ashen Company on **[[The Marches]]**.
+> **START HERE.** The design vault for **Crimson Frontier** — a skill-based, open-world
+> PvP action-RPG on **Roblox**, in the vein of **Deepwoken**, with the weighty cinematic
+> combat of **Crimson Desert** and the permanent-fighting-style identity of
+> **Shangri-La Frontier**.
 
-Open this folder in [Obsidian](https://obsidian.md) → *Open folder as vault*. Every note
-is cross-linked; use the graph view to explore.
+Open this folder in [Obsidian](https://obsidian.md) → *Open folder as vault*. The full
+authoritative docs live in `docs/original-spec/` — see [[Source Documents]]. These notes
+are the navigable map over them.
 
-## The pitch
-Hunt named colossi across a lawless frontier with **real, stamina-driven combat** — not
-the shallow click-to-swing of most Roblox games. Build **your own fighting style**, earn
-rare **signature abilities** from bosses, and read the fight with **Foresight**.
+## The one-line truth
+*The world didn't end — it was **overwritten** in red ink, and the ink is still wet.* You
+wake on the frontier as a **[[The Blank|Blank]]** (an unfinished soul), get **Branded**
+with a permanent **[[Oaths|Oath]]** (your fighting style, forever), and fight / ally /
+betray / dive deeper for power — but every **[[Death & the Fade|death redraws you thinner]]**.
+
+## Three promises that make noise
+1. **Every death matters** — the Fade / permadeath tension.
+2. **Your Oath is forever** — identity, replay value, drama.
+3. **No pay-to-win, no battle pass** — skill > grind.
+
+The hook players literally ask for: **melee + ranged + magic in one fluid, skill-based system.**
 
 ## Map of contents
+**World** — [[The Crimson]] · [[Regions]] · [[Factions]] · [[Death & the Fade]] · [[The Blank]]
+**Combat** — [[Combat Core]] · [[Oaths]] · [[Weapons]]
+**Progression** — [[Levels & XP]] · [[The Six Grains]] · [[The Grain (Skill Tree)]]
+**Interface** — [[Screens]] · [[Art Direction]]
+**Technical** — [[Architecture]] · [[Data & Saving]] · [[Phase 0 Slice]]
+**Economy** — [[Monetization]]
+**Plan** — [[Roadmap]]
 
-**Overview**
-- [[Vision & Setting]] — what the game is and why it's different
-- [[The Marches]] — the world, its regions, factions, and lore
-- [[Roadmap]] — the phased build plan (vertical slice first)
-
-**Combat** — the heart of the game
-- [[Combat System]] — stamina, combos, dodge, parry, stagger, lock-on
-- [[Fighting Styles]] — create your own style (unlock → chain → name → equip)
-- [[Weapons & Skill Trees]] — free weapon choice, per-weapon trees
-- [[Ultimates]] — meter-fueled cinematic finishers
-- [[Foresight]] — signature precognition ability
-- [[Signature Abilities]] — the boss-unlocked roster
-- [[PvP vs PvE]] — one balance, earned not bought
-
-**Interface**
-- [[HUD & Quick-Actions]] — act without stopping combat
-- [[Screens]] — every UI screen + live mockups
-- [[Art Direction]] — the official look + canon names
-
-**Technical**
-- [[Architecture]] — server-authoritative design, tooling
-- [[Phase 0 Slice]] — the first playable build (done ✅)
-- [[Claude NPCs]] — AI-driven dialogue & game-master
-
-## Three signature systems (what makes it *new*)
-1. **[[Combat System|Weighty stamina combat]]** — spacing and reads over mashing.
-2. **[[Foresight]]** — see an enemy's next move a beat early; only you see it.
-3. **[[Fighting Styles|Create-your-own styles]]** — players author their own movesets.
+> Rebuilt from the recovered master spec (this is canon). What changed vs. the earlier
+> draft in this session: [[Reconciliation]].
