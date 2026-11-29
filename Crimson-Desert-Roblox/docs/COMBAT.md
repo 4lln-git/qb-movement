@@ -193,7 +193,90 @@ Technique Tree in Phase 4. Sharing (7) is a Phase 5 community feature.
 
 ---
 
-## 10. Roblox implementation plan (how we actually build it)
+## 10. Weapons & weapon skill trees
+**You choose your weapon freely, and you're never locked in.** This is the heart of
+"free will in your style."
+
+- **Big roster, no class-lock.** Greatsword, sword+shield, fists/martial, bow,
+  sorcery focus, and more — pick whatever; the game doesn't force a class on you.
+- **Each weapon carries its own skill tree / moveset.** Choosing a weapon = choosing
+  a tree of techniques built for how it fights. Its tree *is* that weapon's identity.
+- **Swap and upgrade anytime — "like changing phones."** Change weapons whenever you
+  want. Upgrade a weapon at the **Forge** to unlock its deeper tree nodes. Your
+  progress on each weapon's tree is **saved per weapon**, so returning to an old
+  weapon isn't starting from zero.
+- **Want many styles? Invest in many trees.** Specialize in one weapon for mastery,
+  or spread points across several and mix stances. Either is valid.
+- **Ties into Fighting Styles (§9):** a *stance* = a weapon + its unlocked tree nodes
+  + your custom combos. Weapons are the foundation that styles are composed on.
+
+Weapon classes & their flavor (recap from §4):
+| Class | Feel | Tree leans toward |
+|---|---|---|
+| Greatsword | slow, huge poise damage | stagger-break, sweeps, charge attacks |
+| Sword + Shield | balanced, best defense | parry/counter, guard techniques |
+| Fists / Martial | fast, long combos | rushdown, mobility, combo extenders |
+| Bow | ranged, positional | weak-point shots, trick arrows |
+| Sorcery | Focus casts | elemental weaknesses, zoning |
+
+Technically: each weapon is data + its own skill-tree data; owned nodes and upgrade
+tier are saved per player (DataStore) and **validated server-side** on load and on
+every move — you can only use nodes you've actually unlocked on that weapon.
+
+---
+
+## 11. Ultimates
+Every weapon/style has an **ultimate** — a big, cinematic finisher.
+
+- **Ultimate meter** fills through combat: landing hits, perfect parries, and
+  stagger-breaks fill it; getting hit or whiffing does not. Skilled play charges it.
+- **Spend the full meter** to unleash the ultimate tied to your current weapon/stance
+  (e.g. the greatsword's *Last Breath* from the Technique Tree).
+- **Each weapon's ultimate is distinct**, so switching weapons changes your finisher —
+  another reason to invest in multiple trees.
+- Server-authoritative like everything else: the client requests the ultimate, the
+  server checks the meter is full and resolves the damage.
+- Starting numbers to tune: meter 0→100, +8 per clean hit, +20 per parry, +25 per
+  stagger-break; decays slowly out of combat.
+
+---
+
+## 12. Signature Abilities (earned by beating bosses)
+Rare, build-defining powers that are **unlocked by defeating bosses** — *earned,
+never bought*. This turns every colossus hunt into "beat it, gain a new power."
+**Foresight (§8) is the first one.** Players equip a **limited number** of signature
+slots (start with ~1–2) so choosing which to run is itself a style decision.
+
+Starting roster (expandable — add more as bosses are designed):
+| Ability | Effect | Unlock |
+|---|---|---|
+| **Foresight** | See an enemy's next move a beat early, client-only (see §8) | first colossus |
+| **Pattern Recognition** | The more you fight an enemy type, the more its tells & weak points are *permanently* revealed — a passive that grows with experience | a recurring boss |
+| **Afterimage** | A perfect dodge leaves a decoy that baits the enemy's attack | an agile boss |
+| **Bloodread** | See exact HP, poise, and weak points on anything you've studied | a beast-type boss |
+| **Iron Will** | A short window of stagger-immunity to push through a combo | a heavy boss |
+| **Timeslip** | Snap back to where you stood ~1s ago — an escape/undo | a sorcerous boss |
+
+Each has a Focus cost + cooldown (tuned per ability). All are **client-only in
+presentation where relevant** and **server-validated in effect** — same rules as
+Foresight, so none can be spoofed.
+
+---
+
+## 13. PvP / PvE parity ("skills equally shared")
+- **One balance, both modes.** An ability behaves consistently in PvP and PvE; we
+  tune it once and it reads the same way wherever you fight.
+- **Everything is earned by skill, never paid for.** No pay-to-win: every player can
+  earn the same weapons, trees, ultimates, and signature abilities by playing. That's
+  what "equally shared" means — the kit is open to everyone, gated by mastery, not money.
+- **The one honest PvP adjustment:** prediction-type abilities (Foresight, Pattern
+  Recognition) work against *humans* as **enhanced reads of animations already
+  playing**, not literal prediction of an unmade decision (you can't foresee another
+  person's choice before they make it). Against AI bosses, true precognition stands.
+
+---
+
+## 14. Roblox implementation plan (how we actually build it)
 **Golden rule: the server is the referee.** The client sends *intent* ("I pressed
 light attack"); the **server** validates stamina, runs the hitbox, applies damage.
 Never let the client report "I hit for X" — that's how Roblox games get exploited.
@@ -227,7 +310,7 @@ WeaponDefs.lua         (data: per-weapon damage, stamina, combo timings)
 Hitbox.lua             (server: raycast/box arc detection)
 ```
 
-## 11. Build order (first)
+## 15. Build order (first)
 1. Stamina bar + light attack + a dummy that takes damage (server-authoritative).
 2. Dodge with i-frames.
 3. Heavy attack + poise/stagger + riposte.
