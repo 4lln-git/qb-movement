@@ -1,0 +1,204 @@
+<title>Weapon Skill Tree</title>
+<style>
+  :root{
+    --ground:#100c07;--iron:#1d1712;--iron-2:#251d16;--iron-3:#2e241b;--edge:#3a2e22;
+    --vellum:#e7d9be;--vellum-dim:#c3b291;--ink:#93826a;--ink-ghost:#6a5c48;
+    --crimson:#b12f2c;--crimson-hi:#d94a3f;--ember:#d99a3c;--ember-hi:#f0c368;
+    --focus:#4f7d8c;--good:#6f8f4e;--epic:#8a5aa8;
+    --fd:"Cinzel","Trajan Pro","Optima","Palatino Linotype",Palatino,Georgia,serif;
+    --fs:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;
+    --fu:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;min-height:100vh;color:var(--vellum);font-family:var(--fu);padding:22px 16px 40px;
+    background:radial-gradient(120% 90% at 50% -10%,#241a10 0,transparent 55%),radial-gradient(90% 70% at 90% 115%,#2a120f 0,transparent 50%),var(--ground);
+    -webkit-font-smoothing:antialiased;}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;opacity:.045;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .wrap{max-width:1040px;margin:0 auto;}
+
+  .head{display:flex;align-items:flex-end;gap:16px;margin-bottom:16px;}
+  .crest{width:44px;height:44px;flex:none;}
+  h1{font-family:var(--fd);font-size:clamp(22px,4vw,30px);letter-spacing:.06em;margin:0;}
+  .head .sub{font-family:var(--fs);font-style:italic;color:var(--ember);font-size:13px;margin-top:2px;}
+  .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent);align-self:center;}
+  .pts{display:flex;align-items:center;gap:8px;border:1px solid var(--edge);border-radius:3px;padding:8px 14px;background:var(--iron);}
+  .pts .big{font-family:var(--fd);font-size:24px;color:var(--ember);}
+  .pts .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);line-height:1.2;}
+
+  .weapons{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 16px;}
+  .wtab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--vellum-dim);
+    background:linear-gradient(180deg,var(--iron-2),var(--iron));border:1px solid var(--edge);border-radius:3px;padding:8px 14px;cursor:pointer;}
+  .wtab.on{border-color:var(--ember);color:var(--ember);}
+  .wtab:not(.on):hover{border-color:var(--ink);}
+
+  .grid{display:grid;grid-template-columns:1fr 290px;gap:16px;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 30%),var(--iron);
+    border:1px solid var(--edge);border-radius:3px;position:relative;box-shadow:inset 0 1px 0 rgba(231,217,190,.05),0 20px 50px -30px #000;}
+  .panel::before,.panel::after{content:"";position:absolute;top:9px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6a5537,#241a10);}
+  .panel::before{left:9px;}.panel::after{right:9px;}
+
+  /* tree canvas */
+  .tree{position:relative;min-height:460px;border-radius:3px;overflow:hidden;
+    background:radial-gradient(120% 100% at 50% 0%,#1c150e,#0d0a06);}
+  .tree svg{position:absolute;inset:0;width:100%;height:100%;}
+  .node{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;cursor:pointer;z-index:2;
+    display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 40% 35%,#2a2013,#0d0a06);
+    border:2px solid var(--edge);transition:transform .1s,box-shadow .15s,border-color .15s;}
+  .node:hover{transform:translate(-50%,-50%) scale(1.1);}
+  .node .lbl{position:absolute;top:62px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;
+    color:var(--vellum-dim);text-shadow:0 1px 2px #000;}
+  .node.owned{border-color:var(--ember);color:var(--ember-hi);box-shadow:0 0 16px -3px var(--ember);}
+  .node.available{border-color:var(--vellum-dim);}
+  .node.available::after{content:"+";position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;
+    background:var(--crimson);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;border:1px solid #000;}
+  .node.locked{opacity:.4;}
+  .node.locked::before{content:"🔒";position:absolute;bottom:-4px;right:-4px;font-size:11px;}
+  .node.ult{width:66px;height:66px;}
+  .node.sel{outline:2px solid var(--ember-hi);outline-offset:3px;}
+  .type-technique.owned,.type-technique{}
+  .empty-tree{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink);
+    font-family:var(--fs);font-style:italic;font-size:14px;padding:30px;}
+
+  /* detail panel */
+  .detail{padding:18px 16px;min-height:460px;display:flex;flex-direction:column;}
+  .detail .kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);}
+  .detail h2{font-family:var(--fd);font-size:19px;margin:4px 0 2px;color:var(--vellum);}
+  .detail .ttype{font-family:var(--fs);font-style:italic;font-size:12.5px;margin-bottom:12px;}
+  .t-move{color:var(--vellum-dim);} .t-technique{color:var(--focus);} .t-passive{color:var(--good);} .t-ultimate{color:var(--epic);}
+  .detail .desc{font-family:var(--fs);color:var(--vellum-dim);font-size:14px;line-height:1.6;border-left:2px solid var(--edge);padding-left:12px;}
+  .detail .grants{margin-top:12px;font-size:12.5px;color:var(--ember);}
+  .detail .cost{margin-top:12px;font-size:13px;color:var(--vellum-dim);}
+  .detail .cost b{color:var(--vellum);font-variant-numeric:tabular-nums;}
+  .detail .spacer{flex:1;}
+  .state{font-family:var(--fs);font-style:italic;font-size:12.5px;margin-top:10px;}
+  .state.locked{color:var(--crimson-hi);}.state.owned{color:var(--good);}
+  .btn{font-family:var(--fu);font-size:12px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border-radius:2px;
+    padding:11px 16px;border:1px solid var(--crimson-hi);background:linear-gradient(180deg,var(--crimson),#7d201d);color:#fff;margin-top:12px;width:100%;}
+  .btn:hover{filter:brightness(1.1);}
+  .btn:disabled{background:var(--iron-2);border-color:var(--edge);color:var(--ink);cursor:not-allowed;filter:none;}
+  .detail .empty{color:var(--ink);font-family:var(--fs);font-style:italic;margin:auto;text-align:center;}
+  .foot{margin-top:14px;display:flex;gap:10px;}
+  .btn.ghost{background:var(--iron);border-color:var(--edge);color:var(--ink);width:auto;flex:1;}
+  .note{font-size:11.5px;color:var(--ink);font-family:var(--fs);font-style:italic;margin-top:10px;text-align:center;}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <svg class="crest" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 2 L58 14 V34 C58 50 46 60 32 63 C18 60 6 50 6 34 V14 Z" fill="none" stroke="#d99a3c" stroke-width="1.5"/>
+      <path d="M32 14 L40 40 L32 52 L24 40 Z" fill="#b12f2c"/><circle cx="32" cy="26" r="3.4" fill="#f0c368"/>
+    </svg>
+    <div><h1>Weapon Skill Tree</h1><div class="sub">Unlock the moves your style is built from</div></div>
+    <div class="rule"></div>
+    <div class="pts"><span class="big" id="ptsNum">6</span><span class="lbl">Skill<br>Points</span></div>
+  </div>
+
+  <div class="weapons" id="weapons"></div>
+
+  <div class="grid">
+    <div class="panel"><div class="tree" id="tree"></div></div>
+    <div class="panel"><div class="detail" id="detail"></div></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const WEAPONS=["Fists","Greatsword","Sword & Shield","Bow","Sorcery"];
+
+  // Fists tree — nodes carry position (%), prereqs, cost, and what they grant.
+  const TREES = {
+    "Fists":[
+      {id:"discipline",name:"Fist Discipline",type:"move",ic:"✊",x:50,y:9,cost:0,pre:[],owned:true,
+        desc:"The foundation of the fist stance.",grants:"Grants Jab and Cross (basic light strikes)."},
+      {id:"dash_strike",name:"Dash Strike",type:"move",ic:"💨",x:26,y:30,cost:1,pre:["discipline"],
+        desc:"A lunging punch that closes distance fast.",grants:"Adds Dash Strike to your move pool."},
+      {id:"iron_knuckles",name:"Iron Knuckles",type:"passive",ic:"🪨",x:50,y:30,cost:1,pre:["discipline"],
+        desc:"Your strikes carry more weight; you stagger less easily.",grants:"Passive: +15% poise."},
+      {id:"rising_kick",name:"Rising Kick",type:"move",ic:"🦵",x:74,y:30,cost:1,pre:["discipline"],
+        desc:"An upward kick that launches a staggered foe.",grants:"Adds Rising Kick (launcher) to your move pool."},
+      {id:"fleet_step",name:"Fleet Step",type:"passive",ic:"🌬️",x:34,y:54,cost:1,pre:["dash_strike"],
+        desc:"Lighter on your feet between blows.",grants:"Passive: +20% stamina regen."},
+      {id:"sunder_arc",name:"Sundering Arc",type:"technique",ic:"💥",x:16,y:54,cost:2,pre:["dash_strike"],
+        desc:"A spinning blow that builds enemy stagger fast. Costs Focus.",grants:"Adds the Sundering Arc technique."},
+      {id:"bloodrush",name:"Bloodrush",type:"passive",ic:"🩸",x:66,y:54,cost:1,pre:["rising_kick"],
+        desc:"Landing a finisher restores a sliver of Vitae.",grants:"Passive: finishers heal you slightly."},
+      {id:"guard_break",name:"Guard Break",type:"technique",ic:"🛡️",x:84,y:54,cost:2,pre:["rising_kick"],
+        desc:"Shatters a blocking enemy's guard. Costs Focus.",grants:"Adds the Guard Break technique."},
+      {id:"tempest",name:"Tempest Fist",type:"ultimate",ic:"☄️",x:50,y:84,cost:3,pre:["sunder_arc","guard_break"],
+        desc:"A storm of blows — the fist stance's ultimate finisher.",grants:"Unlocks your Ultimate: Tempest Fist."},
+    ],
+    "Greatsword":[], "Sword & Shield":[], "Bow":[], "Sorcery":[],
+  };
+
+  let weapon="Fists", points=6, selected=null;
+  const $=id=>document.getElementById(id);
+  const nodes=()=>TREES[weapon];
+  const byId=id=>nodes().find(n=>n.id===id);
+  const stateOf=n=> n.owned ? "owned" : (n.pre.every(p=>byId(p)&&byId(p).owned) ? "available":"locked");
+
+  // weapon tabs
+  const wEl=$("weapons");
+  WEAPONS.forEach(w=>{const b=document.createElement("div");b.className="wtab"+(w===weapon?" on":"");b.textContent=w;
+    b.onclick=()=>{weapon=w;selected=null;[...wEl.children].forEach(c=>c.classList.toggle("on",c.textContent===w));render();};wEl.appendChild(b);});
+
+  function render(){
+    $("ptsNum").textContent=points;
+    const tree=$("tree"); tree.innerHTML="";
+    const list=nodes();
+    if(!list.length){ tree.innerHTML='<div class="empty-tree">The '+weapon+' tree is still being forged.<br>Switch to <b>Fists</b> to see a full tree.</div>'; renderDetail(); return; }
+
+    // lines (SVG, 0..100 coord space stretched to the canvas)
+    const svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+
+      list.flatMap(n=>n.pre.map(p=>{const a=byId(p);
+        const lit = a.owned && n.owned; const avail = a.owned && !n.owned;
+        const col = lit?"#d99a3c":(avail?"#5a4a36":"#2a2119");
+        return `<line x1="${a.x}" y1="${a.y}" x2="${n.x}" y2="${n.y}" stroke="${col}" stroke-width="${lit?0.7:0.5}" vector-effect="non-scaling-stroke"/>`;
+      })).join("")+'</svg>';
+    tree.innerHTML=svg;
+
+    list.forEach(n=>{
+      const st=stateOf(n);
+      const el=document.createElement("div");
+      el.className=`node ${st} type-${n.type}`+(n.type==="ultimate"?" ult":"")+(selected===n.id?" sel":"");
+      el.style.left=n.x+"%"; el.style.top=n.y+"%";
+      el.innerHTML=`${n.ic}<span class="lbl">${n.name}</span>`;
+      el.onclick=()=>{selected=n.id; render();};
+      tree.appendChild(el);
+    });
+    renderDetail();
+  }
+
+  function renderDetail(){
+    const d=$("detail");
+    if(!selected || !byId(selected)){ d.innerHTML='<div class="empty">Select a node to see what it unlocks.</div>'; return; }
+    const n=byId(selected), st=stateOf(n);
+    const typeName={move:"Move",technique:"Technique",passive:"Passive",ultimate:"Ultimate"}[n.type];
+    let stateHtml="", btnHtml="";
+    if(st==="owned"){ stateHtml='<div class="state owned">✓ Unlocked</div>'; }
+    else if(st==="available"){
+      const afford = points>=n.cost;
+      stateHtml = afford?'<div class="state">Available</div>':'<div class="state locked">Not enough points</div>';
+      btnHtml = `<button class="btn" id="unlock" ${afford?"":"disabled"}>Unlock · ${n.cost} pt${n.cost===1?"":"s"}</button>`;
+    } else {
+      const need=n.pre.map(p=>byId(p).name).join(" + ");
+      stateHtml='<div class="state locked">Locked — requires '+need+'</div>';
+    }
+    d.innerHTML=`<div class="kicker">${weapon} · ${n.cost===0?"Core":typeName}</div>
+      <h2>${n.name}</h2>
+      <div class="ttype t-${n.type}">${typeName}${n.cost>0?" · "+n.cost+" point"+(n.cost===1?"":"s"):""}</div>
+      <div class="desc">${n.desc}</div>
+      <div class="grants">◈ ${n.grants}</div>
+      ${stateHtml}${btnHtml}
+      <div class="spacer"></div>
+      <div class="note">Moves you unlock here appear in the Stance Editor.</div>`;
+    const u=$("unlock");
+    if(u) u.onclick=()=>{ if(points>=n.cost && stateOf(n)==="available"){ n.owned=true; points-=n.cost; render(); } };
+  }
+
+  render();
+})();
+</script>
