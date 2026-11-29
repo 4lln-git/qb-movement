@@ -127,7 +127,73 @@ until enemies have readable wind-ups.
 
 ---
 
-## 9. Roblox implementation plan (how we actually build it)
+## 9. Fighting Styles (create your own)
+A player's **style** isn't picked from a menu — it's built: the moves you *found*,
+chose to *unlock*, chained *your* way, named, and made yours. The seven layers below
+aren't alternatives; they stack into one system. Styles are **composed from a defined
+move library** (not typed from nothing) and **validated server-side** — that's what
+keeps it balanced, exploit-safe, and actually buildable.
+
+```
+Moves are blocks (1) → LEARN them (6) → UNLOCK on the Technique Tree (4)
+  → COMPOSE into custom combos (2) → group into a named STANCE (3)
+  → give it identity with signature traits (5) → optionally SHARE it (7)
+```
+
+### Core (build this first — this alone is a working "make your own style" system)
+- **1 · Move library.** Every attack, dodge, parry, and technique is a modular
+  *block* with data: input, stamina cost, startup/active/recovery timing, poise
+  damage, Focus cost, animation id. Styles are assembled from these blocks.
+- **4 · Technique Tree = your DNA.** Which blocks you own (Blade / Fist / Sorcery
+  paths, from the UI bible). Spending points here is the first act of styling.
+- **2 · Combo authoring.** Players chain owned blocks into **named custom combos**
+  — pick the inputs and order, save it ("Ashen Flurry: L–L–dash–Heavy–Technique").
+  The server confirms the chain is legal (timing/stamina) and that you own every move.
+- **3 · Stances / loadouts.** A **weapon class + a set of combos & techniques**
+  bundled into a named stance you can swap between. One player runs parry-counter
+  sword-and-shield; another runs a fast fist-combo rushdown. Same game, different feel.
+
+### Enrichment (next — makes a style feel personal and gives progression)
+- **6 · Learning & discovery.** You don't start with everything. Learn moves from
+  masters, bosses, or found scrolls, then combine them. Discovery *is* progression
+  (the Shangri-La hook).
+- **5 · Signature traits.** Optional flourishes that make a style read as *yours*: a
+  named finisher, a custom VFX color/trail, a small stat lean (poise vs. speed).
+
+### Stretch (later — great for a Roblox community, not a launch blocker)
+- **7 · Sharing.** Export a style as a shareable **scroll / code**; others import it.
+  Players trade builds. The server re-validates an imported style the same as any
+  other (you can only *use* moves you've actually unlocked — a shared style is a
+  recipe, not a cheat to skip unlocks).
+
+### How a style is stored & checked
+A style is just data, saved per player (DataStore):
+```lua
+Style = {
+  name = "Ashen Flurry",
+  weaponClass = "Fists",
+  unlockedMoves = { "light_jab", "dash_strike", "sunder_arc", ... },
+  combos = { { name = "Opener", inputs = {"light","light","dash","heavy"} }, ... },
+  traits = { finisher = "sunder_arc", vfxColor = "ember", lean = "speed" },
+}
+```
+**Validation rules (server, non-negotiable):**
+1. On load *and* on every combo execution, the server checks the player actually
+   owns each move in the chain (cross-checks the Technique Tree), and that the chain
+   obeys timing/stamina. Illegal chains are rejected, not executed.
+2. Authoring/editing a style is a UI action; *using* it in combat still goes through
+   the normal server-authoritative attack pipeline (section 10). The client never
+   decides damage.
+3. An imported/shared style grants no moves — it only arranges moves the importer
+   has already unlocked; anything they haven't is greyed out until they earn it.
+
+### Build order for styles
+Core (1→4→2→3) ships with Phase 1 combat. Enrichment (6, 5) lands alongside the
+Technique Tree in Phase 4. Sharing (7) is a Phase 5 community feature.
+
+---
+
+## 10. Roblox implementation plan (how we actually build it)
 **Golden rule: the server is the referee.** The client sends *intent* ("I pressed
 light attack"); the **server** validates stamina, runs the hitbox, applies damage.
 Never let the client report "I hit for X" — that's how Roblox games get exploited.
@@ -161,7 +227,7 @@ WeaponDefs.lua         (data: per-weapon damage, stamina, combo timings)
 Hitbox.lua             (server: raycast/box arc detection)
 ```
 
-## 10. Build order (first)
+## 11. Build order (first)
 1. Stamina bar + light attack + a dummy that takes damage (server-authoritative).
 2. Dodge with i-frames.
 3. Heavy attack + poise/stagger + riposte.
